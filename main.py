@@ -5,7 +5,7 @@ import sys
 void_tags = [
     "area", "base", "br", "col", "embed",
     "hr", "img", "input", "link", "meta",
-    "param", "source", "track", "wbr", "!DOCTYPE"
+    "param", "source", "track", "wbr"
 ]
 
 opning_sack = Stack()
@@ -38,6 +38,8 @@ for line in html.splitlines():
     while index < len(line) - 1:
         opning = line[index:].find("<")
         if opning == -1:
+            break
+        if line[index + opning + 1] == "!":
             break
         elif line[index + opning + 1] == "/":
             closing = line[index + opning + 1:].find(">")
