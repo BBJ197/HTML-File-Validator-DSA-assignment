@@ -5,7 +5,7 @@ import sys
 void_tags = [
     "area", "base", "br", "col", "embed",
     "hr", "img", "input", "link", "meta",
-    "param", "source", "track", "wbr"
+    "param", "source", "track", "wbr", "!doctype"
 ]
 
 opning_sack = Stack()
@@ -35,24 +35,45 @@ except UnicodeDecodeError:
     print("Error: The file is not valid UTF-8")
     sys.exit(1)
 
-if html[0].lower().startswith("<!doctype html>"):
+if not html.lower().startswith("<!doctype html>"):
     print("Error: The file does not start with <!DOCTYPE html>")
     sys.exit(1)
 
+def find_closing(data):
+    quote = None
+
+    for i in range(len(data)):
+        if quote is not None:
+            if data[i] == quote:
+                quote = None
+
+        elif data[i] == '"' or data[i] == "'":
+            quote = data[i]
+
+        elif data[i] == ">":
+            return i
+
+    return -1
 
 for line in html.splitlines():
     index = 0
     number += 1
     while index < len(line) - 1:
         opning = line[index:].find("<")
+        cotation = line[index:].find('"')
+
         if opning == -1:
             break
-        if line[index + opning + 1] == "!":
-            index += opning + 1
-            continue
+        
+        if line[index + opning:].startswith("<!--"):
+            comment = line[index + opning + 1:].find("-->")
+            if comment == -1:
+                print(f"Line {number}: unfinished comment")
+                sys.exit(1)
+            index += opning + comment + 4
             
         elif line[index + opning + 1] == "/":
-            closing = line[index + opning + 1:].find(">")
+            closing = find_closing(line[index + opning + 1:])
             if closing == -1:
                 print(f"Line {number}: unfinished tag")
                 sys.exit(1)
@@ -63,14 +84,18 @@ for line in html.splitlines():
             if closing_tag == opning_sack.peek()[0]:
                 opning_sack.pop()
             else:
-                print(f"""*************
-Line {number}: {opning_sack.peek()[0]} tag is not closed properly
-*****************""")
+                print(f"Line {opning_sack.peek()[1]}: {opning_sack.peek()[0]} tag is not closed properly")
                 exit()
             index += opning + closing + 2
         else:
-            closing = line[index + opning + 1:].find(">")
+            closing = find_closing(line[index + opning + 1:])
             if closing == -1:
+                add = 1
+                while line[index + opning + add:].find("<") != -1:
+                    add += 1
+                    if line[index + opning + add:].find(">") != -1:
+                        closing = line[index + opning + add:].find(">")
+                        break
                 print(f"Line {number}: unfinished tag")
                 sys.exit(1)
             space = line[index + opning + 1:index + opning + 1 + closing].find(" ")
@@ -96,7 +121,6 @@ Line {number}: {opning_sack.peek()[0]} tag is not closed properly
                     opning_sack.push((opning_tag, number))
                     tags.append(opning_tag)
                 index += opning + closing + 2
-
 if "head" in tags and "body" in tags:
     if tags.index("head") > tags.index("body"):
         print("Error: <head> tag should come before <body> tag")
@@ -105,7 +129,8 @@ if "head" in tags and "body" in tags:
         if opning_sack.array == []:
             print("valid HTML file")
         else:
-            print(f"invalid HTML file {opning_sack.peek()[0]} tag is not closed properly")
+            print(f"Line {opning_sack.peek()[1]}: {opning_sack.peek()[0]} tag is not closed properly")
 else:
     print("Error: <head> and <body> tags are required")
     sys.exit(1)
+
