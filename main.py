@@ -10,6 +10,7 @@ void_tags = [
 
 opning_sack = Stack()
 
+number = 0
 
 if len(sys.argv) != 2:
     print("provide 1 python and 1 html file path")
@@ -35,6 +36,7 @@ except UnicodeDecodeError:
 
 for line in html.splitlines():
     index = 0
+    number += 1
     while index < len(line) - 1:
         opning = line[index:].find("<")
         if opning == -1:
@@ -44,10 +46,13 @@ for line in html.splitlines():
         elif line[index + opning + 1] == "/":
             closing = line[index + opning + 1:].find(">")
             closing_tag = (line[index + opning + 2: index + opning + 1 + closing])
-            if closing_tag == opning_sack.peek():
+            if closing_tag == opning_sack.peek()[0]:
                 opning_sack.pop()
             else:
-                print("invalid html file")
+                print(f"""*************
+invalid html file 
+problem in line {number}: {opning_sack.peek()[0]} tag is not closed properly
+*****************""")
                 exit()
             index += opning + closing + 2
         else:
@@ -56,12 +61,12 @@ for line in html.splitlines():
             if space != -1:
                 opning_tag = line[index + opning + 1: index + opning + 1 + space]
                 if opning_tag not in void_tags:
-                    opning_sack.push(opning_tag)
+                    opning_sack.push((opning_tag, number))
                 index += opning + closing + 2
             else:
                 opning_tag = line[index + opning + 1: index + opning + 1 + closing]
                 if opning_tag not in void_tags:
-                    opning_sack.push(opning_tag)
+                    opning_sack.push((opning_tag, number))
                 index += opning + closing + 2
 
 if opning_sack.array == []:
