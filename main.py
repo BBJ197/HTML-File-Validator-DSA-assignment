@@ -55,6 +55,39 @@ def find_closing(data):
 
     return -1
 
+def validate_structure(opning_tag, number):
+    if opning_sack.is_empty():
+        parent = None
+    else:
+        parent = opning_sack.peek()[0]
+
+    if opning_tag == "!doctype":
+        return
+
+    if opning_tag == "html":
+        if parent is not None or "html" in tags:
+            print(f"Line {number}: Invalid html root")
+            sys.exit(1)
+
+    elif opning_tag == "head":
+        if parent != "html" or "head" in tags:
+            print(f"Line {number}: Invalid head tag")
+            sys.exit(1)
+
+    elif opning_tag == "body":
+        if parent != "html" or "body" in tags:
+            print(f"Line {number}: Invalid body tag")
+            sys.exit(1)
+
+        if "head" not in tags:
+            print(f"Line {number}: head must come before body")
+            sys.exit(1)
+
+    else:
+        if parent is None or parent == "html":
+            print(f"Line {number}: Invalid position of {opning_tag}")
+            sys.exit(1)
+
 for line in html.splitlines():
     index = 0
     number += 1
@@ -106,6 +139,9 @@ for line in html.splitlines():
                     sys.exit(1)
                 if opning_tag.endswith("/"):
                     opning_tag = opning_tag[:-1]
+
+                validate_structure(opning_tag, number)
+
                 if opning_tag not in void_tags:
                     opning_sack.push((opning_tag, number))
                     tags.append(opning_tag)
@@ -117,20 +153,22 @@ for line in html.splitlines():
                     sys.exit(1)
                 if opning_tag.endswith("/"):
                     opning_tag = opning_tag[:-1]
+                
+                validate_structure(opning_tag, number)
+
                 if opning_tag not in void_tags:
                     opning_sack.push((opning_tag, number))
                     tags.append(opning_tag)
                 index += opning + closing + 2
-if "head" in tags and "body" in tags:
-    if tags.index("head") > tags.index("body"):
-        print("Error: <head> tag should come before <body> tag")
-        sys.exit(1)
-    else:
-        if opning_sack.array == []:
-            print("valid HTML file")
-        else:
-            print(f"Line {opning_sack.peek()[1]}: {opning_sack.peek()[0]} tag is not closed properly")
-else:
-    print("Error: <head> and <body> tags are required")
+if not opning_sack.is_empty():
+    print(f"Line {opning_sack.peek()[1]}: {opning_sack.peek()[0]} tag is not closed properly")
     sys.exit(1)
 
+required_tags = ["html", "head", "body"]
+
+for tag in required_tags:
+    if tag not in tags:
+        print(f"Line {number}: Missing {tag} tag")
+        sys.exit(1)
+
+print("Valid HTML under the assignment rules")
