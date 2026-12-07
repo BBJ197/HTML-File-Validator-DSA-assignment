@@ -39,4 +39,7 @@ for line in html.splitlines():
                     opning_sack.push(opning_tag)
                 index += opning + closing + 2
 
-print("Opening tags:", opning_sack.array)
+if opning_sack.array == []:
+    print("valid html file")
+else:
+    print("invalid html file")
